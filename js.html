@@ -1,0 +1,59 @@
+window.addEventListener("DOMContentLoaded", function() {
+    const form = document.getElementById("contactForm");
+    const status = document.getElementById("form-status");
+    const nameInput = document.getElementById("name");
+    const anonymousCheckbox = document.getElementById("anonymous");
+
+    // Dezactivează câmpul de nume dacă se bifează "anonim"
+    anonymousCheckbox.addEventListener('change', function() {
+        if (this.checked) {
+            nameInput.value = ''; // Golește câmpul de nume
+            nameInput.disabled = true; // Blochează editarea
+            nameInput.placeholder = 'Trimis ca anonim';
+        } else {
+            nameInput.disabled = false;
+            nameInput.placeholder = '';
+        }
+    });
+
+    async function handleSubmit(event) {
+        event.preventDefault();
+        
+        const data = new FormData(event.target);
+        
+        // Dacă este bifat anonim, trimite numele ca "Anonim"
+        if (anonymousCheckbox.checked) {
+            data.set('name', 'Anonim');
+        }
+
+        try {
+            const response = await fetch(event.target.action, {
+                method: form.method,
+                body: data,
+                headers: {
+                    'Accept': 'application/json'
+                }
+            });
+
+            if (response.ok) {
+                status.innerHTML = "Mulțumesc! Mesajul tău a fost trimis cu succes. ✨";
+                status.style.color = "#27ae60";
+                form.reset();
+                nameInput.disabled = false; // Reactivează câmpul de nume după trimitere
+            } else {
+                const responseData = await response.json();
+                if (Object.hasOwn(responseData, 'errors')) {
+                    status.innerHTML = responseData["errors"].map(error => error["message"]).join(", ");
+                } else {
+                    status.innerHTML = "Oops! A apărut o eroare la trimiterea formularului.";
+                }
+                status.style.color = "#c0392b";
+            }
+        } catch (error) {
+            status.innerHTML = "Oops! A apărut o eroare la trimiterea formularului.";
+            status.style.color = "#c0392b";
+        }
+    }
+
+    form.addEventListener("submit", handleSubmit);
+});
